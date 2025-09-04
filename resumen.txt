@@ -1,0 +1,94 @@
+Documento de Contexto y Requerimientos del Proyecto: Downloader de Transcripciones y Subtítulos de YouTube
+1. Contexto y Propósito del Proyecto
+1.1. Visión GeneralEl objetivo principal de este proyecto es desarrollar una aplicación de escritorio en Python, especializada en la descarga masiva de archivos de subtítulos (.srt) y transcripciones de audio (.txt) de todos los videos pertenecientes a canales de YouTube específicos. Los canales objetivo son "Iglesia de Dios Ministerial de Jesucristo Internacional" y "Maria Luisa Piraquive".
+1.2. MotivaciónEl material descargado (transcripciones y subtítulos) será utilizado como un corpus de datos para un proyecto posterior de Inteligencia Artificial (IA). Este corpus permitirá el análisis de lenguaje, entrenamiento de modelos, búsqueda de información y otras aplicaciones de procesamiento de lenguaje natural (PLN) sobre las enseñanzas y contenido de los canales mencionados.
+1.3. Análisis de las Fuentes y Tecnologías Existentes:El análisis de las fuentes proporcionadas revela dos proyectos de GitHub que sirven como base tecnológica y conceptual:
+• Unrud/video-downloader [https://github.com/unrud/video-downloader]: Una aplicación robusta basada en la biblioteca yt-dlp que descarga videos y listas de reproducción de múltiples sitios, incluyendo YouTube [1, 2]. Sus capacidades para manejar listas de reproducción completas y subtítulos son directamente relevantes [1, 3]. La biblioteca subyacente, yt-dlp, es extremadamente poderosa y será la tecnología central recomendada para este proyecto, ya que soporta la extracción tanto de subtítulos como de transcripciones.
+• Ivanovichenco/youtube_subtitle_downloader [https://github.com/Ivanovichenco/youtube_subtitle_downloader]: Una aplicación más específica que descarga subtítulos en español (.srt) de videos o listas de reproducción [4]. Su enfoque en la organización de archivos (creando carpetas por título) y en la inserción de metadatos en el encabezado de cada archivo es una práctica excelente que debe ser adoptada en el nuevo proyecto [4-6].
+La nueva aplicación combinará la potencia de yt-dlp (vista en el primer repositorio) con la organización y el formato de salida del segundo.
+2. Requerimientos Funcionales (RF)
+RF-1: Identificación y Recopilación de URLs de Videos
+• La aplicación debe ser capaz de tomar la URL de un canal de YouTube (ej. https.://www.youtube.com/@channelname) como entrada.
+• Debe obtener automáticamente una lista completa de todas las URLs de los videos públicos subidos a ese canal.
+• Debe gestionar la paginación de YouTube para asegurar que se recopilen todos los videos, sin importar la antigüedad.
+RF-2: Descarga de Archivos de Subtítulos (.srt)
+• Para cada URL de video obtenida, la aplicación debe descargar los subtítulos disponibles.
+• Requerimiento Clave: Se debe priorizar la descarga de subtítulos en español. Si no existen subtítulos en español generados por el usuario, la aplicación deberá descargar los subtítulos autogenerados por YouTube, también en español.
+• Si no hay subtítulos en español de ningún tipo, el video debe ser omitido para esta descarga, registrando el incidente en un log.
+RF-3: Descarga de Transcripciones de Audio (.txt)
+• Para cada URL de video, la aplicación debe descargar una transcripción del audio. yt-dlp puede ser configurado para extraer únicamente el audio, convertirlo a un formato temporal y luego usar una biblioteca de reconocimiento de voz para generar el texto.
+• Alternativamente, y de manera más eficiente, se puede configurar yt-dlp para que descargue los subtítulos autogenerados (que son una transcripción directa) y guardarlos en formato .txt sin marcas de tiempo.
+RF-4: Formato y Estructura de los Archivos de Salida
+• Cada archivo .srt y .txt debe llevar el mismo nombre que el título del video, sanitizado para ser un nombre de archivo válido.
+• Inspirado en la aplicación youtube_subtitle_downloader [6], cada archivo descargado (.srt y .txt) debe incluir un encabezado con metadatos clave:
+    ◦ Título del Video
+    ◦ URL del Video
+    ◦ Fecha de Publicación
+• Ejemplo de encabezado:
+# Título: [Título Completo del Video]  
+# URL: [URL del Video]  
+# Publicado: [Fecha de Publicación]  
+---  
+[Contenido del archivo .srt o .txt]  
+RF-5: Organización de Archivos y Carpetas
+• La aplicación debe crear una estructura de carpetas organizada para almacenar los archivos descargados, similar a lo que hace el proyecto de ejemplo [4, 5].
+• Debe crearse una carpeta principal con el nombre del canal.
+• Dentro de esta, se crearán dos subcarpetas: SRT y TXT.
+• Todos los archivos .srt irán a la carpeta SRT y todos los .txt a la carpeta TXT.
+/Descargas/  
+└── Iglesia_de_Dios_Ministerial_de_Jesucristo_Internacional/  
+    ├── SRT/  
+    │   ├── video_1_titulo.srt  
+    │   └── video_2_titulo.srt  
+    └── TXT/  
+        ├── video_1_titulo.txt  
+        └── video_2_titulo.txt  
+RF-6: Interfaz de Usuario y Usabilidad
+• La aplicación debe tener una interfaz de línea de comandos (CLI) simple.
+• El usuario debe poder iniciar el proceso simplemente ejecutando un script y proporcionando la URL del canal.
+• La aplicación debe mostrar el progreso en tiempo real (ej. "Descargando video 5 de 250: [Título del Video]..."). Esto es una característica útil mencionada en las fuentes [4].
+RF-7: Gestión de Errores y Resiliencia
+• La aplicación debe manejar errores comunes de manera robusta, como videos sin subtítulos, problemas de red o cambios en la API de YouTube [5, 7].
+• Debe implementar un sistema de reintentos para descargas fallidas.
+• Debe generar un archivo de log (ej. log.txt) que registre los videos que no pudieron ser procesados y el motivo del error.
+3. Requerimientos No Funcionales (RNF)
+RNF-1: Plataforma y Dependencias
+• La aplicación será desarrollada en Python (versión 3.7 o superior) [4].
+• Dependencias principales:
+    ◦ yt-dlp: La biblioteca principal para interactuar con YouTube y descargar contenido. Es la evolución moderna de youtube-dl y la base de Unrud/video-downloader [1].
+    ◦ Otras posibles bibliotecas: requests (para manejo de red), tqdm (para barras de progreso).
+• Se debe proporcionar un archivo requirements.txt y, opcionalmente, un script de instalación (setup.sh) como en los ejemplos [8], para facilitar la configuración del entorno virtual y la instalación de dependencias.
+RNF-2: Mantenibilidad
+• El código debe estar bien documentado, con comentarios claros y una estructura modular (ej. módulos separados para la obtención de URLs, la descarga y el manejo de archivos, como se observa en la estructura de Ivanovichenco/youtube_subtitle_downloader [9]).
+RNF-3: Rendimiento
+• La aplicación debe ser eficiente en el uso de la red. Se podría explorar la descarga concurrente (usando asyncio o multithreading) para acelerar el proceso de descarga de múltiples videos.
+--------------------------------------------------------------------------------
+Este documento establece una base sólida para comenzar el desarrollo de tu aplicación. El siguiente paso sería diseñar la arquitectura del código y empezar a implementar las funcionalidades, comenzando por la capacidad de listar todos los videos de un canal usando yt-dlp.
+--------------------------------------------------------------------------------
+Descarga de Video y Subtítulos: Capacidades Comparadas
+Claro, basándome en la información de las fuentes, aquí tienes un resumen de las capacidades y opciones de los programas mencionados. Es importante notar que las fuentes describen dos aplicaciones diferentes con nombres similares.
+Aplicación 1: "Video Downloader" (basado en yt-dlp)
+Esta es una aplicación de propósito más general para descargar videos de múltiples sitios web [1, 2].
+Capacidades Principales [2]
+• Descarga de múltiples sitios: Permite descargar videos de sitios web como YouTube y muchos otros, gracias a que está basado en yt-dlp.
+• Descarga de videos y listas de reproducción: Puede descargar tanto videos individuales como listas de reproducción completas.
+• Conversión a MP3: Ofrece la funcionalidad de convertir los videos descargados al formato de audio MP3.
+• Soporte para videos privados: Es capaz de descargar videos que están protegidos con contraseña y videos privados.
+• Selección automática de formato: El programa selecciona automáticamente un formato de video basado en los requisitos de calidad que especifiques.
+Opciones de Personalización y Depuración
+• Subtítulos automáticos: Se puede configurar el programa para que descargue automáticamente subtítulos en idiomas específicos [3]. Esta configuración se realiza a través de GSettings y se pueden especificar los idiomas deseados (por ejemplo, ['de','en'] para alemán e inglés) [3].
+• Depuración: Para usuarios avanzados, permite ver mensajes de yt-dlp o información sobre referencias GObject para solucionar problemas, activándolo a través de variables de entorno [4].
+--------------------------------------------------------------------------------
+Aplicación 2: "YouTube Spanish Subtitle Downloader"
+Esta es una aplicación más específica, enfocada únicamente en descargar subtítulos en español de YouTube [5].
+Capacidades Principales [5]
+• Descarga de subtítulos en español: Su función principal es descargar los archivos de subtítulos en formato .srt y en español, tanto de videos individuales como de listas de reproducción de YouTube.
+• Organización automática: Crea automáticamente carpetas con el nombre del video o de la lista de reproducción para guardar los archivos .srt [5, 6].
+• Inclusión de metadatos: Cada archivo de subtítulos incluye en su encabezado metadatos del video como el título, la URL y la fecha de subida [5, 7].
+• Gestión de errores: El programa está diseñado para manejar casos en los que los subtítulos en español no están disponibles [5].
+• Tipos de URL soportados: Admite URLs de videos y listas de reproducción de YouTube, pero no de canales, página de inicio o Shorts [8].
+Opciones de Personalización
+Las fuentes no mencionan opciones de personalización para el usuario final dentro de la aplicación, como cambiar el idioma de los subtítulos o el formato de salida [5-10]. La personalización estaría más bien del lado de un desarrollador que modifique el código fuente, ya que es un proyecto de código abierto [11].
+
+
+

@@ -1,0 +1,35 @@
+# Entornos virtuales
+venv/
+env/
+ENV/
+
+# Archivos compilados
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+
+# Directorios generados por PyInstaller
+dist/
+build/
+*.spec
+
+# Archivos de logs
+logs/
+
+# Archivos de descargas
+Descargas/
+
+# Archivos del sistema
+.DS_Store
+.idea/
+*.swp
+*.swo
+
+# Archivos temporales
+*.tmp
+
+# Archivos de configuración del sistema
+.vscode/
